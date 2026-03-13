@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bill & Stock</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1 id="app-title">Bill & Stock</h1>
+      <nav class="nav">
+        <button type="button" data-page="dashboard" class="nav-btn active">Dashboard</button>
+        <button type="button" data-page="products" class="nav-btn">Products</button>
+        <button type="button" data-page="addstock" class="nav-btn">Add Stock</button>
+        <button type="button" data-page="barcode" class="nav-btn">Print Barcode</button>
+        <button type="button" data-page="pos" class="nav-btn">Scan & Bill</button>
+        <button type="button" data-page="sales" class="nav-btn">Sales</button>
+        <button type="button" data-page="reports" class="nav-btn">Reports</button>
+      </nav>
+    </header>
+
+    <main class="main" data-current-page="dashboard">
+      <!-- Dashboard -->
+      <section id="page-dashboard" class="page active">
+        <div class="dashboard-cards">
+          <div class="card">
+            <h3>Total Products</h3>
+            <p id="stat-products">0</p>
+          </div>
+          <div class="card">
+            <h3>Low Stock Items</h3>
+            <p id="stat-lowstock">0</p>
+          </div>
+          <div class="card">
+            <h3>Today's Sales</h3>
+            <p id="stat-today">0</p>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <button type="button" class="btn primary" data-goto="pos">New Sale</button>
+          <button type="button" class="btn" data-goto="addstock">Add Product</button>
+          <button type="button" class="btn" data-goto="barcode">Print Barcode</button>
+        </div>
+      </section>
+
+      <!-- Products -->
+      <section id="page-products" class="page">
+        <div class="toolbar">
+          <input type="search" id="product-search" placeholder="Search by name or barcode..." />
+          <button type="button" class="btn primary" id="btn-add-product" data-goto="addstock">Add Product</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Product ID</th>
+                <th>Barcode</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Cost</th>
+                <th>Selling Price</th>
+                <th>Stock Qty</th>
+                <th>Unit</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Add Stock / Add Product -->
+      <section id="page-addstock" class="page">
+        <div class="form-card">
+          <h2>Add / Edit Product</h2>
+          <form id="form-product">
+            <input type="hidden" id="product-id" />
+            <div class="form-row">
+              <label>Barcode</label>
+              <input type="text" id="product-barcode" placeholder="Leave empty to auto-generate" />
+            </div>
+            <div class="form-row">
+              <label>Product Name *</label>
+              <input type="text" id="product-name" placeholder="Product name" />
+            </div>
+            <div class="form-row two-cols">
+              <div>
+                <label>Cost Price</label>
+                <input type="number" id="product-cost" step="0.01" min="0" placeholder="0" />
+              </div>
+              <div>
+                <label>Selling Price *</label>
+                <input type="number" id="product-price" step="0.01" min="0" value="0" placeholder="0" />
+              </div>
+            </div>
+            <div class="form-row two-cols">
+              <div>
+                <label>Stock Quantity</label>
+                <input type="number" id="product-quantity" min="0" value="0" />
+              </div>
+              <div>
+                <label>Unit</label>
+                <select id="product-unit">
+                  <option value="pcs">pcs</option>
+                  <option value="kg">kg</option>
+                  <option value="L">L</option>
+                  <option value="box">box</option>
+                  <option value="pack">pack</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row two-cols">
+              <div>
+                <label>Category</label>
+                <input type="text" id="product-category" placeholder="e.g. Grocery" />
+              </div>
+              <div>
+                <label>Reorder Level</label>
+                <input type="number" id="product-reorder" min="0" value="0" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn primary" id="btn-save-product">Save Product</button>
+              <button type="button" class="btn" id="btn-clear-product">Clear</button>
+            </div>
+            <div id="add-product-status" style="margin-top:12px;min-height:24px;font-size:14px;color:var(--primary);"></div>
+          </form>
+        </div>
+        <div class="form-card">
+          <h2>Adjust Stock (existing product)</h2>
+          <div class="form-row">
+            <label>Select Product</label>
+            <select id="adjust-product">
+              <option value="">-- Select --</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Quantity change (+ or -)</label>
+            <input type="number" id="adjust-qty" placeholder="e.g. 10 or -5" />
+          </div>
+          <button class="btn primary" id="btn-adjust-stock">Update Stock</button>
+        </div>
+      </section>
+
+      <!-- Print Barcode -->
+      <section id="page-barcode" class="page">
+        <div class="form-card">
+          <h2>Print Barcode Labels</h2>
+          <div class="form-row">
+            <label>Product</label>
+            <select id="barcode-product">
+              <option value="">-- Select product --</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Number of labels</label>
+            <input type="number" id="barcode-count" min="1" value="1" />
+          </div>
+          <div class="barcode-preview-wrap">
+            <div id="barcode-preview"></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn primary" id="btn-print-barcode">Print Barcode</button>
+            <button type="button" class="btn" id="btn-download-barcode">Download as Image</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- POS - Scan & Bill -->
+      <section id="page-pos" class="page">
+        <div class="pos-layout">
+          <div class="pos-left">
+            <div class="scan-area">
+              <label>Scan or type barcode (focus here for scanner)</label>
+              <input type="text" id="pos-scan-input" class="pos-scan-input-large" placeholder="Scan barcode..." autocomplete="off" />
+            </div>
+            <div class="cart-area">
+              <h3>Cart</h3>
+              <div class="cart-table-wrap">
+                <table class="cart-table">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Price</th>
+                      <th>Qty</th>
+                      <th>Total</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="pos-cart-tbody"></tbody>
+                </table>
+              </div>
+              <div class="cart-summary">
+                <div class="summary-row">
+                  <span>Subtotal</span>
+                  <span id="pos-subtotal">0.00</span>
+                </div>
+                <div class="summary-row">
+                  <label>Discount</label>
+                  <input type="number" id="pos-discount" min="0" step="0.01" value="0" />
+                </div>
+                <div class="summary-row">
+                  <label>Tax %</label>
+                  <input type="number" id="pos-tax" min="0" step="0.01" value="0" placeholder="0" />
+                </div>
+                <div class="summary-row">
+                  <span>Tax Amount</span>
+                  <span id="pos-tax-amount">0.00</span>
+                </div>
+                <div class="summary-row total">
+                  <span>Total</span>
+                  <span id="pos-total">0.00</span>
+                </div>
+                <div class="summary-row">
+                  <label>Customer name</label>
+                  <input type="text" id="pos-customer" placeholder="Optional" />
+                </div>
+                <div class="pos-actions">
+                  <button class="btn danger" id="pos-clear">Clear Cart</button>
+                  <button class="btn primary" id="pos-complete">Complete & Print Bill</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reports -->
+      <section id="page-reports" class="page">
+        <div class="reports-header">
+          <h2>Reports</h2>
+          <div class="reports-actions">
+            <button type="button" class="btn" id="btn-export-products-csv">Export Products CSV</button>
+            <button type="button" class="btn" id="btn-export-sales-csv">Export Sales CSV</button>
+          </div>
+        </div>
+        <div class="reports-tabs">
+          <button type="button" class="report-tab active" data-report="daily">Daily Sales</button>
+          <button type="button" class="report-tab" data-report="stock">Stock Report</button>
+          <button type="button" class="report-tab" data-report="lowstock">Low Stock Alert</button>
+        </div>
+        <div class="report-content">
+          <div id="report-daily" class="report-panel active">
+            <div class="form-row">
+              <label>Date</label>
+              <input type="date" id="report-date" />
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Invoice</th><th>Time</th><th>Total</th><th>Tax</th><th>Discount</th></tr>
+                </thead>
+                <tbody id="report-daily-tbody"></tbody>
+              </table>
+            </div>
+            <p id="report-daily-summary" class="report-summary"></p>
+          </div>
+          <div id="report-stock" class="report-panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Product ID</th><th>Barcode</th><th>Name</th><th>Category</th><th>Cost</th><th>Selling Price</th><th>Qty</th><th>Unit</th></tr>
+                </thead>
+                <tbody id="report-stock-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="report-lowstock" class="report-panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Product ID</th><th>Barcode</th><th>Name</th><th>Current Qty</th><th>Reorder Level</th><th>Status</th></tr>
+                </thead>
+                <tbody id="report-lowstock-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sales History -->
+      <section id="page-sales" class="page">
+        <div class="toolbar">
+          <h2>Sales History</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Invoice</th>
+                <th>Date</th>
+                <th>Total</th>
+                <th>Paid</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="sales-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Product Edit -->
+  <div id="modal-product" class="modal hidden">
+    <div class="modal-content">
+      <h2>Edit Product</h2>
+      <form id="form-product-edit">
+        <input type="hidden" id="edit-product-id" />
+        <div class="form-row"><label>Product ID</label><input type="text" id="edit-product-id-display" readonly disabled /></div>
+        <div class="form-row"><label>Barcode</label><input type="text" id="edit-barcode" /></div>
+        <div class="form-row"><label>Name *</label><input type="text" id="edit-name" required /></div>
+        <div class="form-row"><label>Category</label><input type="text" id="edit-category" /></div>
+        <div class="form-row two-cols">
+          <div><label>Cost Price</label><input type="number" id="edit-cost" step="0.01" /></div>
+          <div><label>Selling Price *</label><input type="number" id="edit-price" step="0.01" required /></div>
+        </div>
+        <div class="form-row two-cols">
+          <div><label>Stock Quantity</label><input type="number" id="edit-quantity" min="0" /></div>
+          <div><label>Unit</label><select id="edit-unit"><option value="pcs">pcs</option><option value="kg">kg</option><option value="L">L</option><option value="box">box</option><option value="pack">pack</option></select></div>
+        </div>
+        <div class="form-row"><label>Reorder Level</label><input type="number" id="edit-reorder" min="0" value="0" /></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Update</button>
+          <button type="button" class="btn modal-close">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Print area for invoice (hidden) -->
+  <div id="print-area" class="print-area"></div>
+
+  <!-- Print area for barcode labels -->
+  <div id="barcode-print-area" class="barcode-print-area"></div>
+
+  <!-- Navigation: runs first, no dependency on app.js -->
+  <script>
+(function() {
+  var PAGES = ['dashboard', 'products', 'addstock', 'barcode', 'pos', 'sales', 'reports'];
+
+  function showPage(pageId) {
+    for (var i = 0; i < PAGES.length; i++) {
+      var el = document.getElementById('page-' + PAGES[i]);
+      if (el) el.style.display = (PAGES[i] === pageId) ? 'block' : 'none';
+    }
+    var navBtns = document.querySelectorAll('.nav-btn');
+    for (var j = 0; j < navBtns.length; j++) {
+      navBtns[j].classList.toggle('active', navBtns[j].getAttribute('data-page') === pageId);
+    }
+    var main = document.querySelector('.main');
+    if (main) main.setAttribute('data-current-page', pageId);
+    window.dispatchEvent(new CustomEvent('billstock-page', { detail: { page: pageId } }));
+  }
+
+  function initNav() {
+    var nav = document.querySelector('.nav');
+    if (nav) {
+      nav.addEventListener('click', function(e) {
+        var btn = e.target.closest && e.target.closest('.nav-btn');
+        if (!btn) return;
+        var page = btn.getAttribute('data-page');
+        if (page) showPage(page);
+      });
+    }
+    var gotoBtns = document.querySelectorAll('[data-goto]');
+    for (var k = 0; k < gotoBtns.length; k++) {
+      gotoBtns[k].addEventListener('click', function() {
+        var page = this.getAttribute('data-goto');
+        if (page) showPage(page);
+      });
+    }
+    showPage('dashboard');
+  }
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target && (e.target.id === 'btn-save-product' || (e.target.closest && e.target.closest('#btn-save-product')));
+    if (btn) {
+      e.preventDefault();
+      if (typeof window.onSaveProductClick === 'function') window.onSaveProductClick();
+    }
+  }, true);
+
+  window.showPage = showPage;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initNav);
+  } else {
+    initNav();
+  }
+})();
+  </script>
+  <script src="api-server.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
